@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>CYBERSPHERE | PHISH DETECT v2.0</title>
+  <!-- Google Fonts + Orbitron (Cyberpunk / Sci-Fi) -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Font Awesome 6 (Free Icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Three.js Core + EffectComposer + Postprocessing for advanced glitch / hologram effects (international design language) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      background: radial-gradient(circle at 20% 30%, #0a0f1e, #03060c);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: #ccddf8;
+    }
+
+    /* custom scroll */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f1222;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #00e0ff;
+      border-radius: 8px;
+      box-shadow: inset 0 0 6px rgba(0,255,255,0.5);
+    }
+
+    /* main holographic canvas (three.js background) */
+    #canvas-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* glassmorphic cyber-card */
+    .cyber-card {
+      position: relative;
+      z-index: 10;
+      backdrop-filter: blur(12px);
+      background: rgba(8, 12, 25, 0.65);
+      border: 1px solid rgba(0, 230, 250, 0.35);
+      border-radius: 2rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 0 15px rgba(0, 255, 255, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .cyber-card:hover {
+      border-color: #0ff;
+      box-shadow: 0 0 25px rgba(0, 255, 255, 0.4);
+    }
+
+    /* glitch text effect */
+    .glitch-text {
+      font-family: 'Orbitron', monospace;
+      font-weight: 700;
+      font-size: 2rem;
+      text-transform: uppercase;
+      position: relative;
+      text-shadow: 0.05em 0 0 rgba(255, 0, 100, 0.7), -0.05em -0.025em 0 rgba(0, 255, 255, 0.7);
+      animation: glitch-shift 2s infinite alternate;
+    }
+
+    @keyframes glitch-shift {
+      0% { text-shadow: -2px 0 #ff00c1, 2px 0 #00e0ff; }
+      50% { text-shadow: 2px 0 #ff00c1, -2px 0 #00e0ff; }
+      100% { text-shadow: -1px 0 #ff00c1, 1px 0 cyan; }
+    }
+
+    .neon-input {
+      background: rgba(0, 5, 15, 0.7);
+      border: 1.5px solid #2a4b6e;
+      border-radius: 2rem;
+      padding: 1rem 1.5rem;
+      width: 100%;
+      font-size: 1.1rem;
+      font-family: 'Inter', monospace;
+      color: #b9f3ff;
+      transition: 0.2s;
+      outline: none;
+      letter-spacing: 0.5px;
+    }
+
+    .neon-input:focus {
+      border-color: #0ff;
+      box-shadow: 0 0 12px #0ff, inset 0 0 5px #0ff;
+      background: rgba(0, 20, 40, 0.85);
+    }
+
+    .cyber-btn {
+      background: linear-gradient(95deg, #00c6ff, #0072ff);
+      border: none;
+      padding: 0.9rem 2rem;
+      border-radius: 3rem;
+      font-weight: bold;
+      font-family: 'Orbitron', monospace;
+      font-size: 1.2rem;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 4px 15px rgba(0, 114, 255, 0.3);
+      width: 100%;
+    }
+
+    .cyber-btn:hover {
+      transform: scale(1.02);
+      background: linear-gradient(95deg, #00b4ff, #0055dd);
+      box-shadow: 0 0 18px cyan;
+      letter-spacing: 3px;
+    }
+
+    .risk-badge {
+      font-family: 'Orbitron', monospace;
+      font-weight: 800;
+      padding: 0.5rem 1rem;
+      border-radius: 2rem;
+      display: inline-block;
+      backdrop-filter: blur(8px);
+    }
+
+    .finding-item {
+      background: rgba(0, 255, 255, 0.05);
+      border-left: 4px solid #0ff;
+      margin: 12px 0;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 0.9rem;
+      transition: 0.2s;
+      font-family: 'Inter', monospace;
+    }
+
+    .matrix-rain {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.12;
+    }
+
+    footer {
+      font-size: 0.7rem;
+      text-align: center;
+      font-family: monospace;
+      letter-spacing: 1px;
+    }
+
+    /* responsive */
+    @media (max-width: 640px) {
+      .glitch-text { font-size: 1.4rem; }
+      .cyber-card { margin: 1rem; padding: 1.2rem; }
+    }
+
+    .glow-text {
+      text-shadow: 0 0 5px cyan;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Background Canvas (Cyber Orb + Grid) -->
+  <div id="canvas-container"></div>
+  
+  <!-- Digital rain effect (canvas overlay, subtle) -->
+  <canvas id="matrixCanvas" class="matrix-rain"></canvas>
+
+  <!-- Main UI -->
+  <div style="position: relative; z-index: 20; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem;">
+    <div class="cyber-card" style="width: 100%; max-width: 750px; margin: 20px; padding: 2rem 2rem 2rem 2rem;">
+      
+      <div style="text-align: center; margin-bottom: 1.5rem;">
+        <i class="fas fa-shield-halos" style="font-size: 3rem; color: #0ff; filter: drop-shadow(0 0 8px cyan);"></i>
+        <div class="glitch-text" style="font-size: 2.2rem; letter-spacing: 3px;">PHISH DETECT<span style="font-size: 1rem;">™</span></div>
+        <div style="font-size: 0.8rem; letter-spacing: 2px; background: rgba(0,0,0,0.5); display: inline-block; padding: 0.2rem 1rem; border-radius: 20px;">NEURAL THREAT INTELLIGENCE</div>
+      </div>
+      
+      <div style="margin-top: 0.5rem;">
+        <label style="font-weight: 500; margin-bottom: 0.5rem; display: flex; gap: 8px;"><i class="fas fa-link"></i> TARGET URL</label>
+        <input type="text" id="urlInput" class="neon-input" placeholder="https:// suspicious-domain.com / or paypa1.com" value="http://secure-paypal-verify.xyz">
+        <div style="display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap;">
+          <button id="analyzeBtn" class="cyber-btn"><i class="fas fa-microchip"></i> EXECUTE SCAN</button>
+          <button id="resetBtn" class="cyber-btn" style="background: linear-gradient(95deg, #3a3f5e, #1f223a); box-shadow: none;"><i class="fas fa-trash-alt"></i> RESET</button>
+        </div>
+      </div>
+      
+      <!-- Results Panel -->
+      <div id="resultArea" style="margin-top: 2rem;">
+        <div id="loadingAnim" style="display: none; text-align: center; padding: 1rem;">
+          <i class="fas fa-circle-notch fa-spin fa-2x" style="color: cyan;"></i>
+          <p>DECRYPTING SIGNATURES...</p>
+        </div>
+        <div id="resultContent" style="transition: all 0.3s;"></div>
+      </div>
+      
+      <footer style="margin-top: 2rem; border-top: 1px dashed rgba(0,255,255,0.3); padding-top: 1rem;">
+        <i class="fas fa-dragon"></i> ZERO-TRUST ANALYZER | ADVERSARY SIMULATION
+      </footer>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    
+    // ---- INIT 3D Cyber Scene ----
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x010318);
+    scene.fog = new THREE.FogExp2(0x010318, 0.008);
+    
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(3, 2, 5);
+    camera.lookAt(0, 0, 0);
+    
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.toneMapping = THREE.ReinhardToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    container.appendChild(renderer.domElement);
+    
+    // Postprocessing bloom (neon glow)
+    const renderScene = new RenderPass(scene, camera);
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.2, 0.3, 0.85);
+    bloomPass.threshold = 0.1;
+    bloomPass.strength = 0.9;
+    bloomPass.radius = 0.5;
+    const effectComposer = new EffectComposer(renderer);
+    effectComposer.addPass(renderScene);
+    effectComposer.addPass(bloomPass);
+    
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0x111122);
+    scene.add(ambientLight);
+    const pointLight = new THREE.PointLight(0x2266ff, 1);
+    pointLight.position.set(2, 3, 4);
+    scene.add(pointLight);
+    const backLight = new THREE.PointLight(0xff44aa, 0.5);
+    backLight.position.set(-2, 1, -3);
+    scene.add(backLight);
+    
+    // Central Core: Glowing Torus Knot with cyber aura
+    const knotGeo = new THREE.TorusKnotGeometry(0.9, 0.22, 200, 32, 3, 4);
+    const knotMat = new THREE.MeshStandardMaterial({ color: 0x00aaff, emissive: 0x0066aa, emissiveIntensity: 0.8, metalness: 0.9, roughness: 0.2 });
+    const knot = new THREE.Mesh(knotGeo, knotMat);
+    scene.add(knot);
+    
+    // floating particles (data streams)
+    const particleCount = 1200;
+    const particlesGeo = new THREE.BufferGeometry();
+    const positions = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount; i++) {
+      positions[i*3] = (Math.random() - 0.5) * 18;
+      positions[i*3+1] = (Math.random() - 0.5) * 12;
+      positions[i*3+2] = (Math.random() - 0.5) * 12 - 4;
+    }
+    particlesGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const particleMat = new THREE.PointsMaterial({ color: 0x44ddff, size: 0.05, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending });
+    const particleSys = new THREE.Points(particlesGeo, particleMat);
+    scene.add(particleSys);
+    
+    // Cyber Grid Floor
+    const gridHelper = new THREE.GridHelper(12, 28, 0x0ffcff, 0x3366aa);
+    gridHelper.position.y = -1.8;
+    gridHelper.material.transparent = true;
+    gridHelper.material.opacity = 0.4;
+    scene.add(gridHelper);
+    
+    // Rotating wireframe sphere (encryption aura)
+    const sphereWire = new THREE.Mesh(
+      new THREE.SphereGeometry(1.3, 24, 18),
+      new THREE.MeshBasicMaterial({ color: 0x0ff, wireframe: true, transparent: true, opacity: 0.2 })
+    );
+    scene.add(sphereWire);
+    
+    // extra glitch ring
+    const ringGeo = new THREE.TorusGeometry(1.2, 0.04, 64, 300);
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0xff44cc, emissive: 0xaa2277 });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    scene.add(ring);
+    
+    let time = 0;
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      time += 0.012;
+      knot.rotation.x = Math.sin(time * 0.3) * 0.3;
+      knot.rotation.y = time * 0.5;
+      knot.rotation.z = Math.sin(time * 0.7) * 0.2;
+      
+      sphereWire.rotation.x = time * 0.2;
+      sphereWire.rotation.y = time * 0.3;
+      
+      ring.rotation.z = time * 0.4;
+      ring.rotation.x = Math.sin(time * 0.5) * 0.3;
+      
+      particleSys.rotation.y = time * 0.05;
+      particleSys.rotation.x = Math.sin(time * 0.1) * 0.1;
+      
+      effectComposer.render();
+    }
+    animate3D();
+    
+    window.addEventListener('resize', onWindowResize, false);
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      effectComposer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+  </script>
+  
+  <script>
+    // ---------- MATRIX RAIN EFFECT (enhanced) ----------
+    const matrixCanvas = document.getElementById('matrixCanvas');
+    const ctx = matrixCanvas.getContext('2d');
+    let matrixWidth, matrixHeight;
+    let columns, drops;
+    const chars = "01アイウエオカキクケコサイバーセキュリティ＃＄％＆＠！ｱｲｳｴｵﾊﾞｲﾅﾘｻﾞﾙ";
+    
+    function initMatrixRain() {
+      matrixWidth = window.innerWidth;
+      matrixHeight = window.innerHeight;
+      matrixCanvas.width = matrixWidth;
+      matrixCanvas.height = matrixHeight;
+      columns = Math.floor(matrixWidth / 22);
+      drops = [];
+      for(let i = 0; i < columns; i++) drops[i] = Math.random() * -100;
+    }
+    
+    function drawMatrix() {
+      ctx.fillStyle = 'rgba(0, 2, 8, 0.05)';
+      ctx.fillRect(0, 0, matrixWidth, matrixHeight);
+      ctx.fillStyle = '#0cf';
+      ctx.font = '16px "Orbitron", monospace';
+      for(let i = 0; i < drops.length; i++) {
+        const text = chars[Math.floor(Math.random() * chars.length)];
+        ctx.fillText(text, i * 22, drops[i] * 18);
+        if(drops[i] * 18 > matrixHeight && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      }
+      requestAnimationFrame(drawMatrix);
+    }
+    
+    window.addEventListener('resize', () => {
+      initMatrixRain();
+    });
+    initMatrixRain();
+    drawMatrix();
+    
+    // ---------- FULL PHISHING ANALYZER LOGIC (ported from Java with enhancements) ----------
+    // Threat Intel Lists (in-memory, matching original files concept)
+    const suspiciousWords = ["verify", "secure", "account-update", "login-verify", "confirm-identity", "banking-alert", "paypal-security", "unusual-activity"];
+    const trustedDomains = ["google.com", "paypal.com", "amazon.com", "microsoft.com", "apple.com", "github.com", "facebook.com"];
+    const fakePatterns = ["paypal-security", "amazon-verif", "apple-id-verify", "microsoft-support", "netflix-login"];
+    
+    // additional typo mapping (dynamic)
+    const typoMap = ["amaz0n", "paypa1", "g00gle", "micr0soft", "app1e", "faceb00k", "tw1tter", "instagr4m"];
+    
+    class ThreatAnalyzerJS {
+      constructor(inputURL) {
+        this.inputURL = inputURL.toLowerCase().trim();
+        this.riskScore = 0;
+        this.findings = new Map(); // reason -> weight
+      }
+      
+      getHost() {
+        try {
+          let temp = this.inputURL;
+          if (!temp.startsWith("http")) temp = "https://" + temp;
+          const urlObj = new URL(temp);
+          return urlObj.hostname.toLowerCase();
+        } catch(e) {
+          return "";
+        }
+      }
+      
+      isTrustedDomain() {
+        const host = this.getHost();
+        for (let trusted of trustedDomains) {
+          if (host === trusted || host.endsWith("." + trusted)) return true;
+        }
+        return false;
+      }
+      
+      addRisk(reason, weight) {
+        this.riskScore += weight;
+        this.findings.set(reason, weight);
+      }
+      
+      analyzeProtocol() {
+        if (this.inputURL.startsWith("http://")) {
+          this.addRisk("Unsafe HTTP protocol", 2);
+        }
+      }
+      
+      analyzeKeywords() {
+        for (let word of suspiciousWords) {
+          if (this.inputURL.includes(word)) {
+            this.addRisk("Keyword -> " + word, 1);
+          }
+        }
+      }
+      
+      analyzeFakeBrands() {
+        for (let pattern of fakePatterns) {
+          if (this.inputURL.includes(pattern)) {
+            this.addRisk("Brand impersonation (" + pattern + ")", 3);
+          }
+        }
+      }
+      
+      analyzeTypos() {
+        for (let typo of typoMap) {
+          if (this.inputURL.includes(typo)) {
+            this.addRisk("Typosquatting -> " + typo, 4);
+          }
+        }
+      }
+      
+      analyzeNumbers() {
+        let count = (this.inputURL.match(/\d/g) || []).length;
+        if (count >= 3) this.addRisk("Too many numbers", 2);
+      }
+      
+      analyzeSpecialChars() {
+        if (this.inputURL.includes("@")) this.addRisk("@ redirection trick", 4);
+        if (this.inputURL.includes("%")) this.addRisk("URL encoding misuse", 1);
+      }
+      
+      analyzeSubdomains() {
+        let host = this.getHost();
+        let dots = (host.match(/\./g) || []).length;
+        if (dots >= 3) this.addRisk("Suspicious subdomain structure", 3);
+      }
+      
+      analyzeEntropy() {
+        if (this.inputURL.length > 75) this.addRisk("Excessive URL length", 2);
+        if ((this.inputURL.match(/-/g) || []).length > 3) this.addRisk("Multiple dash characters", 1);
+      }
+      
+      startFullAnalysis() {
+        if (this.isTrustedDomain()) {
+          return { trusted: true, riskScore: 0, findings: [] };
+        }
+        this.analyzeProtocol();
+        this.analyzeKeywords();
+        this.analyzeFakeBrands();
+        this.analyzeTypos();
+        this.analyzeNumbers();
+        this.analyzeSpecialChars();
+        this.analyzeSubdomains();
+        this.analyzeEntropy();
+        return { trusted: false, riskScore: this.riskScore, findings: Array.from(this.findings.entries()) };
+      }
+      
+      getVerdict(score) {
+        if (score === 0) return { label: "SAFE LINK", class: "safe", icon: "fa-shield-halos", color: "#2effb2" };
+        if (score <= 2) return { label: "OBSERVE: Weak indicator", class: "observe", icon: "fa-eye", color: "#ffb347" };
+        if (score <= 5) return { label: "SUSPICIOUS LINK", class: "suspicious", icon: "fa-triangle-exclamation", color: "#ffaa44" };
+        return { label: "HIGH RISK PHISHING LINK", class: "critical", icon: "fa-skull-crossbones", color: "#ff3366" };
+      }
+    }
+    
+    // DOM Elements
+    const urlInput = document.getElementById('urlInput');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const resultContent = document.getElementById('resultContent');
+    const loadingAnim = document.getElementById('loadingAnim');
+    
+    // animated rendering of findings
+    function renderResults(analyzer, verdictData, findingsArr, riskScore, isTrusted) {
+      if (isTrusted) {
+        return `
+          <div style="background: rgba(0,255,150,0.1); border-radius: 24px; padding: 1.5rem; text-align: center; border: 1px solid #0f0;">
+            <i class="fas fa-certificate" style="font-size: 3rem; color: #2effb2;"></i>
+            <h2 style="font-family: 'Orbitron'; color: #2effb2;">✓ TRUSTED DOMAIN</h2>
+            <p>Official domain verified. No threats detected.</p>
+            <div class="risk-badge" style="background: #0a2f1f;">Risk Score: 0</div>
+          </div>
+        `;
+      }
+      
+      let findingsHtml = '';
+      for (let [reason, weight] of findingsArr) {
+        findingsHtml += `<div class="finding-item"><i class="fas fa-bug" style="margin-right: 10px;"></i> ${reason} <span style="float: right; background: #ff3366; padding: 2px 8px; border-radius: 20px;">+${weight}</span></div>`;
+      }
+      
+      const verdict = verdictData;
+      let gradient = "linear-gradient(135deg, #232a3f, #10141f)";
+      if (verdict.class === 'critical') gradient = "linear-gradient(135deg, #3a0f1f, #1a0510)";
+      else if (verdict.class === 'suspicious') gradient = "linear-gradient(135deg, #2e241a, #1c140e)";
+      
+      return `
+        <div style="background: ${gradient}; border-radius: 1.5rem; padding: 1.2rem; margin-top: 0.5rem; box-shadow: 0 0 15px rgba(0,255,255,0.2);">
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between;">
+            <div><i class="fas ${verdict.icon}" style="font-size: 2rem; color: ${verdict.color};"></i></div>
+            <div><span class="risk-badge" style="background: #000000aa; font-size: 1.5rem;">SCORE: ${riskScore}</span></div>
+          </div>
+          <h3 style="font-family: 'Orbitron'; color: ${verdict.color}; margin: 12px 0;">${verdict.label}</h3>
+          <div style="max-height: 280px; overflow-y: auto; margin-top: 12px;">
+            ${findingsHtml || '<div class="finding-item"><i class="fas fa-check-circle"></i> No risk indicators triggered</div>'}
+          </div>
+          <div style="margin-top: 16px; font-size: 0.8rem; font-family: monospace; border-top: 1px dashed cyan; padding-top: 8px;">
+            <i class="fas fa-microscope"></i> heuristic analysis · real-time signature
+          </div>
+        </div>
+      `;
+    }
+    
+    function simulateTypingAnimation(finalHtml) {
+      resultContent.style.opacity = '0';
+      setTimeout(() => {
+        resultContent.innerHTML = finalHtml;
+        resultContent.style.opacity = '1';
+        resultContent.style.transform = 'translateY(0px)';
+      }, 80);
+    }
+    
+    async function performAnalysis() {
+      let rawUrl = urlInput.value.trim();
+      if (rawUrl === "") {
+        resultContent.innerHTML = `<div style="color:#ff8888; padding: 1rem;"><i class="fas fa-exclamation-triangle"></i> ENTER VALID URL</div>`;
+        return;
+      }
+      loadingAnim.style.display = 'block';
+      resultContent.innerHTML = '';
+      
+      // slight delay to mimic scanning & three.js drama
+      await new Promise(r => setTimeout(r, 700));
+      
+      const analyzer = new ThreatAnalyzerJS(rawUrl);
+      const result = analyzer.startFullAnalysis();
+      
+      let verdictObj;
+      let finalRisk = result.riskScore;
+      let isTrusted = result.trusted;
+      if (isTrusted) {
+        verdictObj = { label: "SAFE LINK (TRUSTED)", class: "safe", icon: "fa-shield", color: "#0f0" };
+        finalRisk = 0;
+      } else {
+        verdictObj = analyzer.getVerdict(finalRisk);
+      }
+      
+      const findingsArray = result.findings || [];
+      const htmlOutput = renderResults(analyzer, verdictObj, findingsArray, finalRisk, isTrusted);
+      loadingAnim.style.display = 'none';
+      simulateTypingAnimation(htmlOutput);
+    }
+    
+    function resetUI() {
+      urlInput.value = "";
+      resultContent.innerHTML = `<div style="text-align: center; padding: 1rem; opacity: 0.7;"><i class="fas fa-satellite-dish"></i> awaiting target input</div>`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    
+    analyzeBtn.addEventListener('click', performAnalysis);
+    resetBtn.addEventListener('click', resetUI);
+    
+    // run initial default example on page load to show dynamic UI
+    window.addEventListener('load', () => {
+      resetUI();
+      setTimeout(() => {
+        urlInput.value = "http://secure-paypal-verify.xyz/login";
+        performAnalysis();
+      }, 200);
+    });
+  </script>
+</body>
+</html>
